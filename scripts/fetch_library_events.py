@@ -21,7 +21,7 @@ import requests
 from bs4 import BeautifulSoup
 from urllib.parse import urlparse, urljoin, quote_plus
 
-LIBRARIES_URL = 'https://missionmischief-libraries.github.io/data/libraries.json'
+LIBRARIES_URL = 'https://mission-mischief.github.io/libraries/data/libraries.json'
 OUTPUT        = 'library_events_raw.csv'
 NO_SIGNAL     = 'library_events_no_signal.csv'
 TIMEOUT       = 12
@@ -370,6 +370,8 @@ def scrape_library(lib):
 def main():
     print('Fetching libraries.json...')
     r = requests.get(LIBRARIES_URL, headers=HEADERS, timeout=30)
+    if r.status_code != 200 or not r.text.strip():
+        raise SystemExit(f'Failed to fetch libraries.json: HTTP {r.status_code}\n{r.text[:200]}')
     libraries = r.json()
 
     # Only libraries with websites
