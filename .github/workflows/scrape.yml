@@ -1,14 +1,20 @@
 name: Scrape Library Events
 
 on:
+  workflow_run:
+    workflows: ["Refresh Libraries Data"]
+    types:
+      - completed
   schedule:
-    - cron: '0 2 1 * *'  # 2AM UTC, 1st of every month
-  workflow_dispatch:       # manual trigger
+    - cron: '0 2 1 * *'  # 2AM UTC, 1st of every month — fallback manual schedule
+  workflow_dispatch:
 
 jobs:
   scrape:
     runs-on: ubuntu-latest
     timeout-minutes: 360
+    # Only run if triggered manually/scheduled, OR if libraries workflow succeeded
+    if: ${{ github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success' }}
 
     steps:
       - uses: actions/checkout@v4
@@ -30,10 +36,25 @@ jobs:
       - name: Transform to events.json
         run: python scripts/transform.py
 
-      - name: Commit and push events.json
+      - name: Validate count
+        run: |
+          COUNT=$(python -c "import json; d=json.load(open('data/events.json')); print(len(d))")
+          echo "Record count: $COUNT"
+          if [ "$COUNT" -lt 1000 ]; then
+            echo "ERROR: Only $COUNT records — expected 1000+. Aborting commit."
+            exit 1
+          fi
+
+      - name: Update README record count
+        run: |
+          COUNT=$(python -c "import json; d=json.load(open('data/events.json')); print(len(d))")
+          DATE=$(date -u +%Y-%m-%d)
+          sed -i "s|<!-- RECORD_COUNT_START -->.*<!-- RECORD_COUNT_END -->|<!-- RECORD_COUNT_START -->\n**Total records: $COUNT** — last updated $DATE\n<!-- RECORD_COUNT_END -->|" README.md
+
+      - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add data/events.json
-          git diff --staged --quiet || git commit -m "chore: monthly library event refresh $(date +'%Y-%m')"
+          git add data/events.json README.md
+          git diff --staged --quiet || git commit -m "chore: refresh library events $(date +'%Y-%m')"
           git push

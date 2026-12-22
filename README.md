@@ -1,8 +1,16 @@
-# mission-mischief/library-events
+# missionmischief-library-events
 
-Monthly scrape of US public library event calendars.
+Monthly scrape of US public library event calendars for [Mission Mischief](https://missionmischief.online) — powering missions at library events across the US.
 
-**Live endpoint:** `https://mission-mischief.github.io/library-events/data/events.json`
+## Data Feed
+
+```
+https://mission-mischief.github.io/library-events/data/events.json
+```
+
+<!-- RECORD_COUNT_START -->
+**Total records: 7,137** — last updated 2026-12-21
+<!-- RECORD_COUNT_END -->
 
 ## Schema
 
@@ -26,7 +34,11 @@ Monthly scrape of US public library event calendars.
 }
 ```
 
-## Detection methods (priority order)
+## How It Works
+
+Triggered automatically after the **Refresh Libraries Data** workflow completes successfully — ensuring `lib_id` references always match current library IDs. Falls back to a monthly schedule on the 1st of each month.
+
+Scrapes library websites for event calendars using platform detection (priority order):
 
 1. **LibCal API** — `libcal.com` in page source → hits public API
 2. **Bibliocommons** — `bibliocommons.com` in page source → hits events endpoint
@@ -36,12 +48,25 @@ Monthly scrape of US public library event calendars.
 6. **Microdata** — `itemprop=startDate` fallback
 7. **Events page follow** — follows `/events` or `/calendar` link and retries
 
-## Schedule
+## Refresh Schedule
 
-Runs 2AM UTC on the 1st of every month via GitHub Actions.
+Fires automatically after `missionmischief-libraries` refreshes (weekly).
+Also runs 2AM UTC on the 1st of every month as a fallback.
 Manual trigger available via `workflow_dispatch`.
 
-## Source data
+## Local Development
 
-Libraries fetched from `missionmischief-libraries` GitHub Pages endpoint.
-Only libraries with `website` field populated are scraped (~9,400 of 19,413).
+```bash
+pip install requests beautifulsoup4 lxml
+python scripts/fetch_library_events.py
+python scripts/transform.py
+```
+
+## Data Source
+
+Library locations sourced from [missionmischief-libraries](https://mission-mischief.github.io/libraries/data/libraries.json).
+Event data scraped from individual library websites.
+
+## License
+
+Copyright (c) 2026 Loyal9 LLC. MIT License — see [LICENSE](./LICENSE) for details.
